@@ -36,6 +36,10 @@
 #include "Pump.h"
 #include "Inject.h"
 
+#ifndef ARM_THREAD_STATE64
+#define ARM_THREAD_STATE64 6
+#endif
+
 extern void app_log(const char *line);
 #ifdef RL_APP_ENGINE
 int inject_target_phase2(void);
