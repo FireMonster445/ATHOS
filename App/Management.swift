@@ -45,6 +45,15 @@ struct Detail: View {
           Button("Queue removal", role: .destructive) {
             s.enqueue(Operation(entry: old.entry, remove: true))
           }
+        } else if p.isReference {
+          Text("Reference only · No supported port or preview.")
+          Link(
+            "View JINSB source",
+            destination: URL(
+              string: "https://github.com/34306/jinsb/tree/7da18b57674285bae8eab8b77dc8bf51237888ea"
+            )!)
+        } else if p.isIcon && !s.icons.available {
+          Text("iOS does not offer these alternate icons in this build.")
         } else if s.db.allowed(e) && s.db.installed[e.id] == nil {
           Button("Install") { s.enqueue(Operation(entry: e)) }
         } else {
@@ -55,15 +64,21 @@ struct Detail: View {
       }
       if let old = s.db.installed[e.id], old.entry.source == e.source {
         Section("Customization settings") {
-          Toggle(
-            "Enabled",
-            isOn: Binding(
-              get: { old.enabled }, set: { v in s.change { $0.installed[e.id]?.enabled = v } }))
-          Stepper(
-            "\(p.component.capitalized) · \(old.value)",
-            value: Binding(get: { old.value }, set: { v in set(v, old) }), in: 0...10)
-          if let previous = old.previous { Button("Restore previous value") { set(previous, old) } }
-          Button("Reset to default") { set(old.entry.item.initial, old) }
+          if old.entry.item.isIcon {
+            IconSettings()
+          } else {
+            Toggle(
+              "Enabled",
+              isOn: Binding(
+                get: { old.enabled }, set: { v in s.change { $0.installed[e.id]?.enabled = v } }))
+            Stepper(
+              "\(p.component.capitalized) · \(old.value)",
+              value: Binding(get: { old.value }, set: { v in set(v, old) }), in: 0...10)
+            if let previous = old.previous {
+              Button("Restore previous value") { set(previous, old) }
+            }
+            Button("Reset to default") { set(old.entry.item.initial, old) }
+          }
           if !s.failure.isEmpty { Text(s.failure).foregroundStyle(.red) }
         }
       }
@@ -71,9 +86,9 @@ struct Detail: View {
         Text(p.summary)
         LabeledContent("Source", value: e.source)
         LabeledContent("License", value: p.license)
-        LabeledContent("Devices", value: p.component == "deb" ? "Unknown" : "iPhone · ATHOS only")
+        LabeledContent("Devices", value: p.status == .incompatible ? "Unsupported" : "iPhone")
         LabeledContent(
-          "iOS", value: p.component == "deb" ? "Unknown" : "\(p.minimumOS)+ · unverified")
+          "iOS", value: p.status == .incompatible ? "Unsupported" : "\(p.minimumOS)+ · unverified")
         LabeledContent(
           "Dependencies",
           value: p.debDependencies
@@ -86,7 +101,7 @@ struct Detail: View {
           ProgressView()
         }
       }
-      Section("Changes · " + p.date) { Text(p.changes) }
+      Section(p.isReference ? "Source review" : "Changes · " + p.date) { Text(p.changes) }
     }.navigationTitle(p.name).navigationBarTitleDisplayMode(.inline)
   }
   func set(_ v: Int, _ old: Install) {
@@ -193,7 +208,8 @@ struct Settings: View {
         if s.ready {
           Section("Customizations") {
             NavigationLink("Package settings") { Installed(config: true) }
-            LabeledContent("Enabled", value: String(s.db.installed.values.filter(\.enabled).count))
+            LabeledContent(
+              "Enabled app presets", value: String(s.db.installed.values.filter(\.enabled).count))
             Text("Always ask before restoring after an environment change.").font(.footnote)
           }
           Section("Repositories") {
@@ -210,14 +226,18 @@ struct Settings: View {
           Toggle("Detailed console", isOn: $detail)
           LabeledContent("Device", value: s.device)
           LabeledContent("iOS", value: UIDevice.current.systemVersion)
-          LabeledContent("Environment", value: s.ready ? "Ready · app only" : "Setup required")
-          Text("Experimental · No system tweaks")
+          LabeledContent("Environment", value: s.ready ? "Manager ready" : "Setup required")
+          Text(s.icons.diagnostic)
+          Text("SpringBoard tweaks are unavailable.")
+          Text(
+            "In Shortcuts, add Open ATHOS Tab and choose a tab. On supported iPhones assign that shortcut in Settings → Action Button. ATHOS cannot remap hardware presses."
+          )
           LogTools()
         }
         Section("About") {
           LabeledContent("ATHOS", value: s.version)
           Text("ATHOS contributors · MIT")
-          Text("Initial development build · Local presets, repositories and queue.")
+          Text("Home Screen icons, Shortcuts and app-only presets.")
           Link("GitHub", destination: URL(string: "https://github.com/FireMonster445/ATHOS")!)
           Link(
             "Report an issue",

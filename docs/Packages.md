@@ -9,3 +9,5 @@ Each component has one integer configuration value from 0 to 10. Set initial to 
 Dependencies are up to 16 exact IDs. Queue dependencies manually in the same transaction or install them first. Enable prerequisites first. Disable dependents before deactivating a prerequisite. Cycles, missing requirements, conflicting active presets and excessive depth are rejected. Test your index with Index.parse and exercise upgrades and removal before publishing.
 
 Direct uncompressed Debian Packages files are informational. No Release discovery, compressed indexes, package downloads, scripts or Debian dependency resolution.
+
+The alternateIcon component is reserved for the bundled System source and app.athos.icon ID. Its configuration is an explicit choice of bundled assets with iOS as the authority. External sources cannot add icons, intents or executable integrations. The unsupported component is metadata only.

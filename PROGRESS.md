@@ -5,12 +5,12 @@ Pre-alpha. Published to FireMonster445/ATHOS. See GitHub Actions for current bui
 ## Implemented locally
 
 - Native activation, diagnostic export, five navigation stacks, search, source pinning and filtering, preset details, confirmed batch changes, centralized settings and restoration selection.
-- Three experimental ATHOS presets and a separate Paper example. All 19 JINSB entries excluded. See the compatibility matrix for licensing and host requirements.
+- Monogram (UIKit), Open ATHOS Tab (App Intents), three app-only presets and a separate Paper example. All 19 JINSB entries restricted to reference metadata. See the compatibility matrix for licensing and host requirements.
 - Xcode project, simulator smoke test and automated unsigned prerelease workflow.
 
 ## Evidence
 
-Swift 6.1.2 on Linux passed 9 XCTest cases. Swift frontend syntax parsing, project plist lint, scheme XML parsing, workflow YAML and shell syntax checks passed. CryptoKit digest test is Apple-only. Remote verification started. No physical device testing yet.
+Swift 6.1.2 on Linux passed 11 XCTest cases. Swift frontend syntax parsing, project plist lint, scheme XML parsing, workflow YAML and shell syntax checks passed. CryptoKit digest test is Apple-only. 0.1 passed macOS tests. See the 0.2 workflow for archive icon checks and simulator results. No physical device testing yet.
 
 ## Remaining
 

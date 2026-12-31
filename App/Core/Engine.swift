@@ -23,7 +23,15 @@ struct Item: Codable, Identifiable, Equatable {
   var screenshots: [String] = []
   var minimumOS: Int = 26
   var debDependencies: String?
+  var isIcon: Bool { component == "alternateIcon" && id == "app.athos.icon" }
+  var isReference: Bool { component == "unsupported" }
+  var scope: String {
+    if isIcon { return "Home Screen · ATHOS icon" }
+    if status == .incompatible { return "Unavailable" }
+    return "ATHOS interface only"
+  }
   var status: Status {
+    if isIcon && minimumOS == 26 { return .untested }
     guard ["spacing", "type", "corners"].contains(component), minimumOS <= 26 else {
       return .incompatible
     }
@@ -88,6 +96,7 @@ struct Source: Codable, Identifiable {
   var index: Index
   var error: String?
   var digest: String = ""
+  var bundled: Bool { id == "Studio" || id == "System" }
   static func verified(_ bytes: Data, url: String, pin: String) throws -> Source {
     #if canImport(CryptoKit)
       let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
@@ -125,7 +134,8 @@ struct Library: Codable {
     sources.flatMap { s in s.index.packages.map { Entry(source: s.id, item: $0) } }
   }
   func allowed(_ e: Entry) -> Bool {
-    e.item.status != .incompatible
+    (!e.item.isIcon || e.source == "System")
+      && e.item.status != .incompatible
       && sources.contains {
         $0.id == e.source && $0.error == nil && !$0.digest.isEmpty
           && $0.index.packages.contains(e.item)
@@ -163,6 +173,9 @@ struct Library: Codable {
       guard let p = installed[id], p.entry.id == id, p.entry.item.status != .incompatible,
         (0...10).contains(p.value)
       else { throw Problem("Missing or unsupported package: " + id) }
+      if p.entry.item.isIcon && (p.entry.source != "System" || p.enabled) {
+        throw Problem("Icon changes must be confirmed by iOS.")
+      }
       try p.entry.item.validate()
       guard path.count < 64, path.insert(id).inserted else {
         throw Problem("Circular or excessively deep dependency: " + id)

@@ -8,3 +8,5 @@ The shared Xcode scheme builds the synchronized App directory and the UITests ta
 - Catalog.swift owns independent navigation stacks and applies component values to package rows. Management.swift presents edits, install decisions and recovery. Configuration includes a one-step undo value. Removing a source leaves installed snapshots intact.
 
 No background daemon, system hook, downloaded code or third-party runtime is required.
+
+SystemIntegration.swift reads UIKit capability and active icon state, checks the bundled choices, and requests changes only on a user tap. iOS owns the icon across launches. A package flag cannot apply or restore an icon. The manager rechecks on foreground entry and blocks removal until the default is restored. The separately pinned System.json includes the built-in icon package and informational references. OpenAthosTab routes Shortcuts to the existing tab stacks. No background bootstrap is performed.

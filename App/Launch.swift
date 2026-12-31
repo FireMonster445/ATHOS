@@ -13,6 +13,7 @@ import SwiftUI
 }
 struct Root: View {
   @EnvironmentObject var s: Store
+  @Environment(\.scenePhase) var phase
   @State var black = false
   @State var settings = false
   @State var queue = false
@@ -37,6 +38,7 @@ struct Root: View {
       }.opacity(black ? 0 : 1)
     }
     .transaction { if reduce || !motion { $0.disablesAnimations = true } }
+    .onChange(of: phase) { _, value in if value == .active { s.icons = IconBackend() } }
     .onChange(of: s.success) { _, done in
       if done {
         withAnimation(.easeIn(duration: 0.22)) {
@@ -107,7 +109,8 @@ struct Activation: View {
             VStack(spacing: 14) {
               LabeledContent("Device", value: s.device)
               LabeledContent("iOS", value: UIDevice.current.systemVersion)
-              LabeledContent("Compatibility", value: "App only · Experimental")
+              LabeledContent(
+                "Compatibility", value: s.icons.available ? "Alternate icons" : "Limited")
               LabeledContent("Environment", value: "Setup required")
             }.font(.subheadline).padding(.vertical, 32)
           }
@@ -166,7 +169,7 @@ struct Activation: View {
             .glassEffectID("console", in: glass)
             .matchedGeometryEffect(id: "surface", in: glass).scaleEffect(pressed ? 0.94 : 1)
           }
-          Text("Prepares ATHOS presets on this device.\nNo system files are changed.").font(
+          Text("Checks packages and iOS capabilities.\nNo SpringBoard injection.").font(
             .footnote
           ).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }.padding(24)

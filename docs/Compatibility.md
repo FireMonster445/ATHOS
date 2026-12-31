@@ -1,6 +1,6 @@
 # Port review
 
-[34306/jinsb at 31eaece](https://github.com/34306/jinsb/tree/31eaece808565d74ecf3d2ed11b7c38b0e2f5415). Source inventory and targeted review, not a line-by-line audit or a device test. Upstream claims iOS 27.0–27.2.1 with particular betas and arm64e signing. None of that establishes ATHOS compatibility.
+[34306/jinsb at 7da18b5](https://github.com/34306/jinsb/tree/7da18b57674285bae8eab8b77dc8bf51237888ea). Source inventory and targeted review, not a line-by-line audit or a device test. Upstream claims iOS 27.0–27.2.1 with particular betas and arm64e signing. None of that establishes ATHOS compatibility.
 
 Every row is **incompatible with public sandbox APIs**, untested on hardware including iPhone 17 / 27.0.1. Device scope follows upstream where specified, otherwise unspecified. U means permission for reuse unconfirmed. No code, scripts, artwork or packages imported. SB means SpringBoard. Each row describes the required host and why porting would need a public system extension point. App-local substitutes would change scope.
 
@@ -32,3 +32,12 @@ Every row is **incompatible with public sandbox APIs**, untested on hardware inc
 * Prefs.m defines per-tweak schemas, defaults, notifications and a backup that fills missing preferences. Adopt the schema concept with a single atomic app-local snapshot and explicit recovery consent.
 * Sources.m manages index caching, URL fetching, identifiers, hashing and installed files. Its script-bearing format is unsuitable. Retain the distinction between cached metadata and installed state. Use data-only packages.
 * [ios-cylinder](https://github.com/vishalvinjapuri/ios-cylinder) includes Lua and MIT scripts. [Cylinder Reborn](https://github.com/ryannair05/Cylinder-Reborn) is MIT. Neither supplies public access to Home Screen scrolling. Atria's bundled upstream README describes iOS 13–16. Its layout editor requires system icon controls. No candidate qualifies for direct reuse.
+
+## ATHOS 0.2 integration review
+
+The upstream delta since 31eaece affected the project and Inject.m. The customization inventory is unchanged. The table above refers to the originals. All 19 are available as read-only references via Show incompatible. The internal 0.0.0 sentinel carries no upstream version claim. The UI shows the reviewed revision.
+
+- Themes/Tweak.x overlays icons in SpringBoard. UIKit alternate icons only change the calling app’s bundled artwork. Monogram is an independent ATHOS package. It does not import themes. Home Screen visibility needs physical verification.
+- RealActionButton/Tweak.x changes single and double presses. Shortcuts.swift exposes an intent coupled to privileged initialization. Open ATHOS Tab uses App Intents independently. The user controls assignment and can revoke it in iOS. Neither upstream implementation has been imported.
+- Cylinder/Tweak.x delegates to the host-specific driver. Reusable script licenses do not supply a supported Home Screen rendering host. No Cylinder preview or port is installed.
+- No independently licensed, directly usable system customization was identified. Unsupported packages cannot be queued or enabled. The scope labels also apply to remote presets regardless of their publisher’s description.

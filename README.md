@@ -1,8 +1,14 @@
 # ATHOS
 
-An experimental native iPhone catalog for declarative appearance presets. SwiftUI, iOS 26 deployment target, MIT. **Pre-alpha.** See [progress](PROGRESS.md) before relying on a build.
+An experimental iPhone package manager for supported iOS integrations and app-only appearance presets. SwiftUI, iOS 26 deployment target, MIT. **Pre-alpha.** See [progress](PROGRESS.md) before relying on a build.
 
-Inject prepares local storage and checks the bundled catalog and installed packages. All presets affect ATHOS itself. The app has no facility to load executable tweaks or change other apps. See [the JINSB review](docs/Compatibility.md).
+Inject prepares local storage and checks the bundled catalog and installed packages. Monogram changes the ATHOS Home Screen icon through UIKit. Reading Room, Air and Contour only affect the manager. The app has no facility to load executable tweaks or change other apps. See [the JINSB review](docs/Compatibility.md).
+
+## Test on your iPhone
+
+From Featured, install Monogram and confirm the queue. Open Installed → Monogram, choose Chalk or Orbit and check the icon on the Home Screen. Return and restore the default. If iOS does not advertise alternate icons, ATHOS disables the controls.
+
+In Shortcuts add Open ATHOS Tab and select a tab. Optionally assign that shortcut under Settings → Action Button. Remove the assignment there to undo it. This action opens ATHOS and does not intercept button presses.
 
 ## Try a preset
 

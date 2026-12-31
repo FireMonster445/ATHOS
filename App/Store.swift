@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 @MainActor final class Store: ObservableObject {
+  @Published var icons = IconBackend()
+  @Published var changingIcon = false
   @Published var db = Library()
   @Published var queue = [Operation]()
   @Published var ready = false
@@ -13,7 +15,7 @@ import UIKit
   @Published var progress = 0.0
   let file = URL.applicationSupportDirectory.appending(path: "library.json")
   let stamp =
-    "1-" + UIDevice.current.systemVersion + "-"
+    "2-" + UIDevice.current.systemVersion + "-"
     + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "dev")
   let version =
     Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Development"
@@ -26,7 +28,7 @@ import UIKit
   }
   init() {
     if let saved = try? Library.load(file), saved.environment == stamp,
-      saved.sources.first?.id == "Studio"
+      saved.sources.first?.id == "System"
     {
       db = saved
       ready = true
@@ -63,15 +65,27 @@ import UIKit
       let studio = try Source.verified(
         Data(contentsOf: url), url: "Studio",
         pin: "0ea13c39e9ca1d7a94eb427c05f5be6bd97fb2f7367bff69983d7838b2b25d80")
-      next.sources.removeAll { $0.id == "Studio" }
+      guard let systemURL = Bundle.main.url(forResource: "System", withExtension: "json") else {
+        throw Problem("Missing integration catalog. Reinstall ATHOS.")
+      }
+      let system = try Source.verified(
+        Data(contentsOf: systemURL), url: "System",
+        pin: "2c7021a6448feb35143c428018548dc1c2653facba577d0a367cda72d8b324f3")
+      await stage("Checking Home Screen icon support…")
+      icons = IconBackend()
+      log(icons.diagnostic)
+      next.sources.removeAll { $0.bundled }
       next.sources.insert(studio, at: 0)
+      next.sources.insert(system, at: 0)
       await stage("Checking installed packages…")
       try next.check()
       next.prepare(stamp)
       try next.save(file)
       db = next
       log("\(next.installed.count) installed · SHA-256 verified")
-      await stage("Initialization complete")
+      await stage(
+        "Ready · \(next.installed.count) installed · \(icons.available ? "Icon choices available" : "Icon changes unavailable")"
+      )
       success = true
     } catch { fail(error) }
   }
@@ -91,6 +105,18 @@ import UIKit
       return false
     }
   }
+  func setIcon(_ name: String?) async {
+    guard !changingIcon, db.installed["app.athos.icon"]?.entry.item.isIcon == true else { return }
+    changingIcon = true
+    defer {
+      changingIcon = false
+      icons = IconBackend()
+    }
+    do {
+      try await icons.apply(name)
+      log("iOS confirmed icon: " + (name ?? "Default"))
+    } catch { fail(error) }
+  }
   func enqueue(_ op: Operation) {
     queue.removeAll { $0.id == op.id }
     queue.append(op)
@@ -102,6 +128,12 @@ import UIKit
     failure = ""
     defer { busy = false }
     let plan = queue
+    if plan.contains(where: { $0.remove && db.installed[$0.id]?.entry.item.isIcon == true })
+      && (changingIcon || UIApplication.shared.alternateIconName != nil)
+    {
+      fail(Problem("Restore the default ATHOS icon in Installed before removing Monogram."))
+      return
+    }
     for (i, op) in plan.enumerated() {
       log("Staging " + op.entry.item.name)
       progress = Double(i + 1) / Double(plan.count + 1)
@@ -145,7 +177,7 @@ import UIKit
     }
   }
   func refreshAll() async {
-    for source in db.sources where source.id != "Studio" {
+    for source in db.sources where !source.bundled {
       await refresh(source.id, pin: source.digest)
     }
   }

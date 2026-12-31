@@ -1,20 +1,27 @@
 import SwiftUI
 
 struct Manager: View {
+  @ObservedObject var router = TabRouter.shared
   @State var settings = false
   var body: some View {
-    TabView {
-      Tab("Featured", systemImage: "sparkles") {
+    TabView(selection: $router.selected) {
+      Tab("Featured", systemImage: "sparkles", value: Destination.featured) {
         NavigationStack {
           Browse(mode: "Featured").toolbar {
             Button("Settings", systemImage: "gearshape") { settings = true }
           }
         }
       }
-      Tab("Sources", systemImage: "square.stack.3d.up") { NavigationStack { Sources() } }
-      Tab("Changes", systemImage: "clock") { NavigationStack { Browse(mode: "Changes") } }
-      Tab("Installed", systemImage: "shippingbox") { NavigationStack { Installed() } }
-      Tab("Search", systemImage: "magnifyingglass", role: .search) {
+      Tab("Sources", systemImage: "square.stack.3d.up", value: Destination.sources) {
+        NavigationStack { Sources() }
+      }
+      Tab("Changes", systemImage: "clock", value: Destination.changes) {
+        NavigationStack { Browse(mode: "Changes") }
+      }
+      Tab("Installed", systemImage: "shippingbox", value: Destination.installed) {
+        NavigationStack { Installed() }
+      }
+      Tab("Search", systemImage: "magnifyingglass", value: Destination.search, role: .search) {
         NavigationStack { Browse(mode: "Search") }
       }
     }.sheet(isPresented: $settings) { Settings() }.tabBarMinimizeBehavior(.onScrollDown)
@@ -31,12 +38,17 @@ struct Tile: View {
       VStack(alignment: .leading, spacing: 4) {
         Text(e.item.name).font(.headline).scaleEffect(0.9 + s.value("type") / 50, anchor: .leading)
           .padding(.trailing, 16)
-        Text(e.item.developer + " · " + e.item.version).font(.caption).foregroundStyle(.secondary)
+        Text(e.item.developer + (e.item.isReference ? " · 7da18b5" : " · " + e.item.version)).font(
+          .caption
+        ).foregroundStyle(.secondary)
         Text(e.item.summary).font(.subheadline).lineLimit(2)
         Text(
-          e.item.status.rawValue
+          e.item.scope + " · " + e.item.status.rawValue
             + (s.db.installed[e.id].map {
-              $0.entry.source == e.source ? ($0.enabled ? " · Active" : " · Off") : ""
+              $0.entry.source == e.source
+                ? (e.item.isIcon
+                  ? " · " + (s.icons.current ?? "Default") : ($0.enabled ? " · Active" : " · Off"))
+                : ""
             } ?? "")
         ).font(.caption2.bold())
       }.frame(maxWidth: .infinity, alignment: .leading)
@@ -90,21 +102,27 @@ struct Browse: View {
   var body: some View {
     let found = results
     List {
-      if mode == "Featured", let first = found.first {
+      if mode == "Featured",
+        let first = found.first(where: { $0.item.isIcon && $0.source == "System" })
+          ?? found.first(where: { $0.item.status != .incompatible })
+      {
         Section {
           NavigationLink {
             Detail(e: first)
           } label: {
             VStack(alignment: .leading, spacing: 16) {
               Mark().frame(width: 100)
-              Text("A catalog tuned to you.").font(.largeTitle.bold())
+              Text(first.item.isIcon ? "On your Home Screen" : "Inside ATHOS").font(
+                .largeTitle.bold())
               Text("Explore " + first.item.name + " in ATHOS").font(.subheadline)
             }.padding(16).foregroundStyle(Color(uiColor: .systemBackground))
           }.listRowBackground(Color.primary)
         } header: {
-          Text("Studio selection")
+          Text("Featured package")
         }
-        Section("Recommended") { Rows(entries: Array(found.prefix(3))) }
+        Section("Recommended") {
+          Rows(entries: Array(found.filter { $0.item.status != .incompatible }.prefix(3)))
+        }
       }
       if mode == "Changes" {
         let updates = s.db.installed.values.compactMap { s.update($0.entry) }.filter {
@@ -214,7 +232,7 @@ struct Sources: View {
             Browse(mode: source.index.name, source: source.id)
           } label: {
             VStack(alignment: .leading, spacing: 6) {
-              Label(source.index.name, systemImage: source.id == "Studio" ? "seal" : "globe")
+              Label(source.index.name, systemImage: source.bundled ? "seal" : "globe")
               Text(source.index.summary)
               Text(source.id).textSelection(.enabled)
               Text(
@@ -224,7 +242,7 @@ struct Sources: View {
               if let error = source.error { Text(error).foregroundStyle(.red) }
             }.font(.subheadline)
           }.swipeActions {
-            if source.id != "Studio" {
+            if !source.bundled {
               Button("Remove", role: .destructive) {
                 s.change { $0.sources.removeAll { $0.id == source.id } }
               }

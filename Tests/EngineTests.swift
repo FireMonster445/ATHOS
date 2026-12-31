@@ -115,3 +115,31 @@ extension EngineTests {
     }
   #endif
 }
+
+extension EngineTests {
+  func systemLibrary() throws -> Library {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().appendingPathComponent("App/System.json")
+    let index = try Index.parse(Data(contentsOf: url))
+    return Library(sources: [Source(id: "System", index: index, digest: "bundle")])
+  }
+  func testBlockedReferences() throws {
+    let db = try systemLibrary()
+    let blocked = db.catalog.filter { $0.item.isReference }
+    XCTAssertEqual(blocked.count, 19)
+    for entry in blocked {
+      XCTAssertEqual(entry.item.status, .incompatible)
+      XCTAssertThrowsError(try db.applying([Operation(entry: entry)]))
+    }
+  }
+  func testIconScopeAndConsent() throws {
+    var db = try systemLibrary()
+    let icon = db.catalog[0]
+    XCTAssertEqual(icon.item.status, .untested)
+    var next = try db.applying([Operation(entry: icon)])
+    next.installed[icon.id]?.enabled = true
+    XCTAssertThrowsError(try next.check())
+    db.sources[0].id = "https://example.org"
+    XCTAssertThrowsError(try db.applying([Operation(entry: db.catalog[0])]))
+  }
+}
