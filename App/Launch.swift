@@ -142,14 +142,16 @@ struct Activation: View {
                 LogTools()
               } else {
                 Button {
+                  guard !pressed else { return }
                   withAnimation(.easeOut(duration: 0.08)) {
                     pressed = true
                   } completion: {
                     withAnimation(.spring(duration: 0.48, bounce: 0.16)) {
                       pressed = false
                       expanded = true
+                    } completion: {
+                      Task { await s.start() }
                     }
-                    Task { await s.start() }
                   }
                 } label: {
                   Text("Inject").font(.title3.bold()).frame(

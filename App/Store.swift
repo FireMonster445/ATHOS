@@ -12,7 +12,9 @@ import UIKit
   @Published var steps = [String]()
   @Published var progress = 0.0
   let file = URL.applicationSupportDirectory.appending(path: "library.json")
-  let stamp = "1-" + UIDevice.current.systemVersion
+  let stamp =
+    "1-" + UIDevice.current.systemVersion + "-"
+    + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "dev")
   let version =
     Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Development"
   var device: String {
@@ -111,26 +113,30 @@ import UIKit
       log("Changes saved. New presets start disabled.")
     }
   }
+  nonisolated static func fetch(_ id: String, pin: String) async throws -> Source {
+    guard let url = URL(string: id), url.scheme == "https", url.host != nil, url.user == nil,
+      url.password == nil
+    else { throw Problem("Use an HTTPS index URL without credentials.") }
+    let (stream, response) = try await URLSession.shared.bytes(from: url)
+    guard (response as? HTTPURLResponse)?.statusCode == 200, response.url?.scheme == "https"
+    else { throw Problem("Could not retrieve index. Check the URL.") }
+    var data = Data()
+    for try await byte in stream {
+      guard data.count < 2_000_000 else { throw Problem("Index exceeds 2 MB") }
+      data.append(byte)
+    }
+    return try Source.verified(data, url: id, pin: pin)
+  }
   func refresh(_ id: String, pin: String, adding: Bool = false) async {
     do {
-      guard let url = URL(string: id), url.scheme == "https", url.host != nil, url.user == nil,
-        url.password == nil
-      else { throw Problem("Use an HTTPS index URL without credentials.") }
-      let (stream, response) = try await URLSession.shared.bytes(from: url)
-      guard (response as? HTTPURLResponse)?.statusCode == 200, response.url?.scheme == "https"
-      else { throw Problem("Could not retrieve index. Check the URL.") }
-      var data = Data()
-      for try await byte in stream {
-        guard data.count < 2_000_000 else { throw Problem("Index exceeds 2 MB") }
-        data.append(byte)
-      }
-      let source = try Source.verified(data, url: id, pin: pin)
+      let source = try await Self.fetch(id, pin: pin)
       if !adding && !db.sources.contains(where: { $0.id == id && $0.digest == pin }) { return }
-      change {
+      if change({
         $0.sources.removeAll { $0.id == id }
         $0.sources.append(source)
+      }) {
+        log("Loaded " + source.index.name)
       }
-      log("Loaded " + source.index.name)
     } catch {
       if let i = db.sources.firstIndex(where: { $0.id == id }) {
         change { $0.sources[i].error = error.localizedDescription }

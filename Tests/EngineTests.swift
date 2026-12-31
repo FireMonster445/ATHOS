@@ -73,3 +73,45 @@ final class EngineTests: XCTestCase {
     XCTAssertEqual(db.installed[e.id]?.enabled, false)
   }
 }
+
+extension EngineTests {
+  func testExampleAndUnknownComponent() throws {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .deletingLastPathComponent().appendingPathComponent("Examples/index.json")
+    var item = try Index.parse(Data(contentsOf: url)).packages[0]
+    XCTAssertEqual(item.status, .experimental)
+    item.component = "unsupported"
+    XCTAssertEqual(item.status, .incompatible)
+  }
+  func testStaleQueue() throws {
+    var db = try fixture()
+    let op = Operation(entry: db.catalog[0])
+    db.sources[0].index.packages[0].initial = 0
+    XCTAssertThrowsError(try db.applying([op]))
+  }
+  func testInvalidSelectionIsAtomic() throws {
+    var db = try fixture()
+    db.sources[0].index.packages[0].dependencies = [db.catalog[1].id]
+    db = try db.applying(db.catalog.map { Operation(entry: $0) })
+    let ids = db.catalog.map(\.id)
+    for id in ids { db.installed[id]?.enabled = true }
+    db.prepare("new")
+    XCTAssertThrowsError(try db.restore([ids[0]]))
+    XCTAssertEqual(db.pendingRestore.count, 3)
+    XCTAssertTrue(db.installed.values.allSatisfy { !$0.enabled })
+    try db.restore(Set(ids))
+    XCTAssertTrue(db.installed.values.allSatisfy(\.enabled))
+  }
+  #if canImport(CryptoKit)
+    func testDigest() throws {
+      let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("App/Studio.json")
+      let bytes = try Data(contentsOf: url)
+      XCTAssertThrowsError(try Source.verified(bytes, url: "test", pin: "wrong"))
+      XCTAssertNoThrow(
+        try Source.verified(
+          bytes, url: "test",
+          pin: "0ea13c39e9ca1d7a94eb427c05f5be6bd97fb2f7367bff69983d7838b2b25d80"))
+    }
+  #endif
+}
