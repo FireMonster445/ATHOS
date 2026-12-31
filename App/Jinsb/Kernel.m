@@ -12,8 +12,12 @@ static void L(NSString *f, ...) { va_list ap; va_start(ap, f); NSString *s = [[N
 static KRWProcessLayout gLayout; static KRWInfo gInfo; static uint64_t gProc, gTask; static int gBulk, gSocket; static double gT0;
 
 uint64_t fc_strip(uint64_t pointer) {
+#if defined(__arm64__) || defined(__aarch64__)
     register uint64_t x0 __asm__("x0") = pointer; __asm__(".long 0xdac147e0" : "+r"(x0));      // xpacd x0
     return x0;
+#else
+    return pointer;
+#endif
 }
 // A read of an address that is not kernel memory is a panic ("kaddr not in kernel"), and an address is only as good
 // as the structure offset or pointer decoding it came from. On kernels with 39-bit addresses (A13 ... A17: the image

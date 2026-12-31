@@ -10,11 +10,20 @@
 #import "Inject.h"
 #include <objc/runtime.h>
 #include <pthread.h>
+#if __has_include(<ptrauth.h>)
 #include <ptrauth.h>
+#endif
 #include <mach-o/getsect.h>
 #include <mach-o/ldsyms.h>
 
 static uint64_t c_retained(const char *fn, uint64_t a0, uint64_t a1) { uint8_t f[RL_FRAME] = {0}, r[RL_FRAME] = {0}; RL_X(f, 0) = a0; RL_X(f, 1) = a1; return rl_raw(rl_fn(fn), f, RL_FRAME, r, 1) ? 0 : RL_X(r, 0); }      // object result, retained with the call
+static void *rl_sign_ctor(void *p) {
+#if __has_feature(ptrauth_calls)
+    return ptrauth_sign_unauthenticated(ptrauth_strip(p, ptrauth_key_function_pointer), ptrauth_key_function_pointer, 0);
+#else
+    return p;
+#endif
+}
 static const char *intern(NSString *s) { return s ? sel_getName(sel_registerName(s.UTF8String)) : NULL; }      // a C string that stays
 
 // ---------------- start ----------------
@@ -84,7 +93,7 @@ void rl_tweaks_start(void) {
     for (NSString *name in rl_tweak_names()) if (!rl_tweak_fits(name)) rl_log(@"[TWEAK] %@ is not for this device", name); else if (!rl_tweak_on(name)) rl_log(@"[TWEAK] %@ is switched off (button \"Tweaks\", or the launch argument tweaks=name,name)", name);
     if (!g_inj_local) swizzle_file_readers();
     void (^run)(void) = ^{ for (int i = 0; i < nc; i++) { if (!ctors[i].fn || !ctors[i].name || !rl_tweak_on(@(ctors[i].name))) continue;
-        void (*fn)(int, char **, char **) = ptrauth_sign_unauthenticated(ptrauth_strip(ctors[i].fn, ptrauth_key_function_pointer), ptrauth_key_function_pointer, 0);
+        void (*fn)(int, char **, char **) = rl_sign_ctor(ctors[i].fn);
         @try { fn(0, NULL, NULL); } @catch (id e) { rl_log(@"[TWEAK] exception in a constructor of %s: %@", ctors[i].name, e); } } };
     if ([NSProcessInfo.processInfo.arguments containsObject:@"notweaks"]) { rl_log(@"[TWEAK] launch argument \"notweaks\": constructors not run"); return; }
     if (rl_on_tweak_thread()) run(); else dispatch_sync(rl_tweak_queue(), run);

@@ -129,6 +129,7 @@ static uint64_t own_thread(pthread_t t, uint32_t *ctid) {
 // the requester publishes it with a release store after value and modifier (ARM gives no ordering between plain
 // stores to different addresses - with a spinning signer a request could be seen before its operands).
 extern int __ulock_wake(uint32_t operation, void *addr, uint64_t wake_value);
+#if defined(__arm64__) || defined(__aarch64__)
 __attribute__((naked)) void rc_signer_entry(void *slot) {
     __asm__("mov x19, x0\n mov x20, #0\n"
             "1: ldr x8, [x19, #32]\n add x8, x8, #1\n str x8, [x19, #32]\n"
@@ -142,12 +143,19 @@ __attribute__((naked)) void rc_signer_entry(void *slot) {
             // asleep until sign_once() wakes it (or 1 s): __ulock_wait(UL_COMPARE_AND_WAIT, slot, 0, 1000000 us)
             "4: mov x0, #1\n mov x1, x19\n mov x2, #0\n mov x3, #0x4240\n movk x3, #0xf, lsl #16\n mov x16, #515\n svc #0x80\n b 1b\n");
 }
+#else
+void rc_signer_entry(void *slot) { (void)slot; }
+#endif
 static volatile uint64_t g_sg[8]; static pthread_mutex_t g_sglock = PTHREAD_MUTEX_INITIALIZER;
 int g_inj_local;        // loopback mode: the "target" is this app itself (development / self test, no kernel)
 static uint64_t sign_local(int op, uint64_t v, uint64_t m) {
+#if defined(__arm64__) || defined(__aarch64__)
     register uint64_t x16 __asm__("x16") = v; register uint64_t x17 __asm__("x17") = m;
     if (op == 1) __asm__ volatile(".long 0xDAC10230" : "+r"(x16) : "r"(x17)); else if (op == 2) __asm__ volatile(".long 0xDAC10630" : "+r"(x16) : "r"(x17)); else __asm__ volatile(".long 0xDAC10A30" : "+r"(x16) : "r"(x17));
     return x16;
+#else
+    (void)op; (void)m; return v;
+#endif
 }
 static uint64_t sign_once(int op, uint64_t val, uint64_t mod) {
     __atomic_store_n(&g_sg[1], val, __ATOMIC_RELAXED); __atomic_store_n(&g_sg[2], mod, __ATOMIC_RELAXED); __atomic_store_n(&g_sg[0], (uint64_t)op, __ATOMIC_SEQ_CST);
@@ -652,8 +660,12 @@ static int bootstrap_main(void) {
     uint64_t SG = own_thread(st, NULL), J = SG + O->i_th_jop; CHECK(SG, "signer kernel thread");
     uint64_t own = inj_sign(1, 0x180001000ull, 0x1234);
     if (own == 0x180001000ull) {        // what is needed to tell a re-signed app from a device where this fails for another reason
-        extern const struct mach_header_64 _mh_execute_header; uint64_t mine[3] = {0}, here = 0x180001000ull; register uint64_t r0 __asm__("x0") = here, r1 __asm__("x1") = 0x1234;
-        __asm__(".long 0xdac10020" : "+r"(r0) : "r"(r1));         // pacia x0, x1 on this thread
+        extern const struct mach_header_64 _mh_execute_header; uint64_t mine[3] = {0}, here = 0x180001000ull, r0 = here;
+#if defined(__arm64__) || defined(__aarch64__)
+        register uint64_t x0 __asm__("x0") = here, x1 __asm__("x1") = 0x1234;
+        __asm__(".long 0xdac10020" : "+r"(x0) : "r"(x1));         // pacia x0, x1 on this thread
+        r0 = x0;
+#endif
         kr(g_first + O->i_th_jop - 16, mine, 24); char m[32] = {0}; size_t n = sizeof m - 1; sysctlbyname("hw.machine", m, &n, NULL, 0);
         L(@"[INJ] %s: running slice cpusubtype 0x%x, signed here 0x%llx, by the signer 0x%llx, own key selectors %llx %llx %llx", m, _mh_execute_header.cpusubtype, r0, own, mine[0], mine[1], mine[2]);
         // Started inside another app (LiveContainer), this app's own header may well say arm64e: the process is what the first image is.

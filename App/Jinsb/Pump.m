@@ -204,7 +204,14 @@ int pump_run(Pump *p, int n, int timeout_ms) {
     uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW), now = t0, watch = p->patient ? 0 : 400000; unsigned spins = 0, patient = p->patient;
     while (*last == SENT) {
         if (idle) idle();
-        if ((++spins & 31) && now - t0 < watch) { __asm__ volatile("yield"); continue; }
+        if ((++spins & 31) && now - t0 < watch) {
+#if defined(__arm64__) || defined(__aarch64__)
+            __asm__ volatile("yield");
+#else
+            __asm__ volatile("pause");
+#endif
+            continue;
+        }
         now = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
         if (now - t0 < watch) continue;
         int slept = 0;

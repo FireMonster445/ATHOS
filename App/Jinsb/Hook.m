@@ -30,7 +30,9 @@
 #include <mach/mach.h>
 #include <objc/runtime.h>
 #include <pthread.h>
+#if __has_include(<ptrauth.h>)
 #include <ptrauth.h>
+#endif
 #include <sys/mman.h>
 #include <mach-o/loader.h>
 #include <stddef.h>
@@ -257,6 +259,35 @@ int rl_parked_call(uint64_t fn, const void *frame, uint32_t flen, void *ret) {
 
 // ---------------- running a hook ----------------
 extern void rl_local_invoke(void *fn, void *retbuf, void *frame, uint64_t size);
+void rl_blk_stub(void);
+static void *rl_sign_function(void *p) {
+#if __has_feature(ptrauth_calls)
+    return ptrauth_sign_unauthenticated(p, ptrauth_key_function_pointer, 0);
+#else
+    return p;
+#endif
+}
+static void *rl_sign_block_invoke(void *inv, void **slot) {
+#if __has_feature(ptrauth_calls)
+    return ptrauth_auth_and_resign(inv, ptrauth_key_asia, slot, ptrauth_key_asia, 0);
+#else
+    (void)slot; return inv;
+#endif
+}
+static void *rl_resign_block_stub(void *stub, void **slot) {
+#if __has_feature(ptrauth_calls)
+    return ptrauth_auth_and_resign(stub, ptrauth_key_function_pointer, 0, ptrauth_key_asia, slot);
+#else
+    (void)slot; return stub;
+#endif
+}
+static int rl_block_is_stub(void *inv) {
+#if __has_feature(ptrauth_calls)
+    return ptrauth_strip(inv, ptrauth_key_asia) == ptrauth_strip((void *)rl_blk_stub, ptrauth_key_asia);
+#else
+    return inv == (void *)rl_blk_stub;
+#endif
+}
 typedef struct { void *isa; int32_t flags, reserved; void *invoke; void *desc; } blk_hdr;
 // g_cur = the fault at the entry's address: the registers are the arguments SpringBoard passed. They are converted
 // to local values, the local function runs, and the answer (in g_reply) returns its result to the caller.
@@ -272,7 +303,7 @@ static void handle_hook(int idx) {
         NSMutableArray *keep = [NSMutableArray array]; struct { uint64_t rem; void *loc; uint16_t size; uint8_t isobj; } io[8]; int nio = 0;
         uint64_t stret_remote = 0; NSMutableData *stret_local = nil; id selfobj = nil; void *fn = (void *)h->repl;
         if (L->ret.kind == RL_INDIRECT) { stret_remote = RL_X(f, 8); stret_local = [NSMutableData dataWithLength:L->ret.size]; RL_X(f, 8) = (uint64_t)stret_local.mutableBytes; }
-        if (h->kind == E_BLOCK) { blk_hdr *bh = h->blk; selfobj = (__bridge id)h->blk; [keep addObject:selfobj]; RL_X(f, 0) = (uint64_t)h->blk; fn = ptrauth_auth_and_resign(bh->invoke, ptrauth_key_asia, &bh->invoke, ptrauth_key_asia, 0); }
+        if (h->kind == E_BLOCK) { blk_hdr *bh = h->blk; selfobj = (__bridge id)h->blk; [keep addObject:selfobj]; RL_X(f, 0) = (uint64_t)h->blk; fn = rl_sign_block_invoke(bh->invoke, &bh->invoke); }
         else { selfobj = h->meta ? (id)rl_local_class(RL_X(f, 0)) : rl_import(RL_X(f, 0), 1, 0); if (selfobj) [keep addObject:selfobj]; RL_X(f, 0) = (uint64_t)(__bridge void *)selfobj; RL_X(f, 1) = (uint64_t)(void *)sel_registerName(h->sel); }
         // A method of a tweak class, called on an object that an earlier run of this app left in SpringBoard: there is
         // no state for it here (the tweak's code would read ivars that do not exist). It gets what the method is
@@ -330,7 +361,7 @@ static void handle_hook(int idx) {
 }
 // local ___invoking___: calls fn (signed function pointer) with the registers of `frame`, stores the result registers
 void rl_local_invoke(void *fn, void *retbuf, void *frame, uint64_t size) {
-    void (*inv)(void *, void *, void *, uint64_t) = ptrauth_sign_unauthenticated((void *)pump_invoking(), ptrauth_key_function_pointer, 0); inv(fn, retbuf, frame, size);
+    void (*inv)(void *, void *, void *, uint64_t) = rl_sign_function((void *)pump_invoking()); inv(fn, retbuf, frame, size);
 }
 
 // A tweak expects its hooks on the main thread, in step with its timers and main-queue blocks. So the hook thread
@@ -410,6 +441,7 @@ static void rl_blk_dispatch(uint8_t *frame, uint8_t *ret) {       // x0 = the lo
     rl_call_from_local(L, 1, fn.unsignedLongLongValue, p.remote, 0, 0, frame, ret, 0, nil, "a block of SpringBoard");
 }
 __attribute__((used)) static void rl_orig_c(uint64_t idx, uint8_t *frame, uint8_t *ret) { if (idx == 0xffff) rl_blk_dispatch(frame, ret); else rl_orig_dispatch(idx, frame, ret); }
+#if defined(__arm64__) || defined(__aarch64__)
 __asm__(".text\n.p2align 2\n_" RL_EP "rl_orig_common:\n"
         "pacibsp\n sub sp, sp, #0x1e0\n stp x29, x30, [sp, #0x1d0]\n add x29, sp, #0x1d0\n"
         "stp x0, x1, [sp]\n stp x2, x3, [sp, #0x10]\n stp x4, x5, [sp, #0x20]\n stp x6, x7, [sp, #0x30]\n str x8, [sp, #0x40]\n"
@@ -420,6 +452,10 @@ __asm__(".text\n.p2align 2\n_" RL_EP "rl_orig_common:\n"
         ".globl _" RL_EP "rl_blk_stub\n.p2align 2\n_" RL_EP "rl_blk_stub:\n mov x16, #0xffff\n b _" RL_EP "rl_orig_common\n");
 extern void rl_blk_stub(void);
 #define STUB(n) __asm__(".globl _" RL_EP "rl_orig_stub_" #n "\n.p2align 2\n_" RL_EP "rl_orig_stub_" #n ":\n mov x16, #" #n "\n b _" RL_EP "rl_orig_common\n"); extern void rl_orig_stub_##n(void) __asm__("_" RL_EP "rl_orig_stub_" #n);
+#else
+void rl_blk_stub(void) {}
+#define STUB(n) static void rl_orig_stub_##n(void) {}
+#endif
 STUB(0) STUB(1) STUB(2) STUB(3) STUB(4) STUB(5) STUB(6) STUB(7) STUB(8) STUB(9) STUB(10) STUB(11) STUB(12) STUB(13) STUB(14) STUB(15)
 STUB(16) STUB(17) STUB(18) STUB(19) STUB(20) STUB(21) STUB(22) STUB(23) STUB(24) STUB(25) STUB(26) STUB(27) STUB(28) STUB(29) STUB(30) STUB(31)
 STUB(32) STUB(33) STUB(34) STUB(35) STUB(36) STUB(37) STUB(38) STUB(39) STUB(40) STUB(41) STUB(42) STUB(43) STUB(44) STUB(45) STUB(46) STUB(47)
@@ -682,7 +718,7 @@ id rl_block_local(uint64_t r) { int k = blk_index(r); return k >= 0 && g_bs[k].l
 int rl_block_unuse(uint64_t r) { int k = blk_index(r); if (k < 0) return 0; pthread_mutex_lock(&g_blklock); if (g_bs[k].busy > 0) g_bs[k].busy--; g_bs[k].last = CFAbsoluteTimeGetCurrent(); pthread_mutex_unlock(&g_blklock); return 1; }
 uint64_t rl_block_export(id blk) {
     if (!g_rl_ready || !blk) return 0; ents(); blk_hdr *lb = (__bridge void *)blk;
-    if (ptrauth_strip(lb->invoke, ptrauth_key_asia) == ptrauth_strip((void *)rl_blk_stub, ptrauth_key_asia)) {         // a block of SpringBoard goes back as itself
+    if (rl_block_is_stub(lb->invoke)) {         // a block of SpringBoard goes back as itself
         void **cap = (void **)((uint8_t *)lb + sizeof(blk_hdr)); for (int i = 0; i < 3; i++) { RLProxy *p = rl_as_proxy((__bridge id)cap[i]); if (p) return p.remote; } return 0; }
     NSString *sig = clean_sig(_Block_signature((__bridge void *)blk)); const rl_layout *L = rl_layout_for(sig.UTF8String);
     if (!L->ok || sig.length >= 0xb0) { rl_log(@"[HOOK] a block with the signature %@ cannot be passed to SpringBoard", sig); return 0; }
@@ -711,7 +747,7 @@ id rl_block_import(uint64_t r, int owned) {
     uint64_t t; uint64_t *l = rl_scratch(8, &t); rl_c("memcpy", 3, t, r + 16, 8ull); uint64_t inv = *l & USTRIP; if (!inv) return nil;
     NSNumber *fn = @(inj_sign(1, inv, 0));
     void (^b)(void) = ^{ (void)p; (void)sig; (void)fn; }; id heap = [b copy]; blk_hdr *bh = (__bridge void *)heap;       // a real heap block keeps the three objects; only its invoke function is replaced
-    bh->invoke = ptrauth_auth_and_resign((void *)rl_blk_stub, ptrauth_key_function_pointer, 0, ptrauth_key_asia, &bh->invoke);
+    bh->invoke = rl_resign_block_stub((void *)rl_blk_stub, &bh->invoke);
     return heap;
 }
 
