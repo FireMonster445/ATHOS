@@ -1,6 +1,6 @@
 # Development status
 
-Pre-alpha. Public repository and remote build pending owner confirmation. Settings links assume FireMonster445/ATHOS.
+Pre-alpha. Published to FireMonster445/ATHOS. See GitHub Actions for current build and simulator results.
 
 ## Implemented locally
 
@@ -10,11 +10,11 @@ Pre-alpha. Public repository and remote build pending owner confirmation. Settin
 
 ## Evidence
 
-Swift 6.1.2 on Linux passed 9 XCTest cases. Swift frontend syntax parsing, project plist lint, scheme XML parsing, workflow YAML and shell syntax checks passed. CryptoKit digest test is Apple-only. No Apple SDK type check, simulator run, device test, GitHub build, archive or release yet.
+Swift 6.1.2 on Linux passed 9 XCTest cases. Swift frontend syntax parsing, project plist lint, scheme XML parsing, workflow YAML and shell syntax checks passed. CryptoKit digest test is Apple-only. Remote verification started. No physical device testing yet.
 
 ## Remaining
 
-- Confirm GitHub owner, publish and review Actions results. Validate signing separately. Test on iPhone 17 / iOS 27.0.1, including glass transition timing, haptics, accessibility, recovery, offline errors and tab state.
+- Review Actions results. Validate signing separately. Test on iPhone 17 / iOS 27.0.1, including glass transition timing, haptics, accessibility, recovery, offline errors and tab state.
 - Finish full upstream source and license audit. No verified sandbox-compatible JINSB ports. The target is limited to ATHOS-local presets.
 - Improve discovery with sourced popularity data and real release history. Current recommendations use catalog order and release grouping uses a version heuristic. No usage telemetry.
 - Add broader Sileo metadata support, version constraints and dependency suggestions, richer configuration schemas, configurable restoration prompts that always require consent, cache controls for persisted indexes, signed export and more UI coverage.
