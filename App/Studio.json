@@ -1,0 +1,57 @@
+{
+  "name": "ATHOS Studio",
+  "summary": "Built-in presets for ATHOS only",
+  "packages": [
+    {
+      "id": "app.athos.type",
+      "name": "Reading Room",
+      "developer": "ATHOS",
+      "version": "1.0.0",
+      "summary": "Scale package titles for easier reading.",
+      "category": "Typography",
+      "icon": "textformat.size",
+      "license": "MIT",
+      "date": "2026-01-01",
+      "changes": "Initial preset",
+      "component": "type",
+      "dependencies": [],
+      "initial": 8,
+      "screenshots": [],
+      "minimumOS": 26
+    },
+    {
+      "id": "app.athos.spacing",
+      "name": "Air",
+      "developer": "ATHOS",
+      "version": "1.0.0",
+      "summary": "Open up the space between catalog rows.",
+      "category": "Layout",
+      "icon": "arrow.up.and.down",
+      "license": "MIT",
+      "date": "2026-01-01",
+      "changes": "Initial preset",
+      "component": "spacing",
+      "dependencies": [],
+      "initial": 7,
+      "screenshots": [],
+      "minimumOS": 26
+    },
+    {
+      "id": "app.athos.corners",
+      "name": "Contour",
+      "developer": "ATHOS",
+      "version": "1.0.0",
+      "summary": "Adjust the curve of package tiles.",
+      "category": "Layout",
+      "icon": "square.dashed",
+      "license": "MIT",
+      "date": "2026-01-01",
+      "changes": "Initial preset",
+      "component": "corners",
+      "dependencies": [],
+      "initial": 2,
+      "screenshots": [],
+      "minimumOS": 26
+    }
+  ]
+}
