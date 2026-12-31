@@ -3,4 +3,5 @@
 #import <Foundation/Foundation.h>
 #if TARGET_OS_SIMULATOR
 int st_run(void) { return 0; }
+void mw_createWindowForApp(NSString *bundle, NSString *scene) { (void)bundle; (void)scene; }
 #endif
