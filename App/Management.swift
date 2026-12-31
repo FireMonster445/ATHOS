@@ -3,10 +3,14 @@ import SwiftUI
 struct Installed: View {
   @EnvironmentObject var s: Store
   var config = false
+  @State var springboard = false
   var body: some View {
     let list = s.db.installed.values.map(\.entry).sorted { $0.id < $1.id }
     List {
-      if !config { NavigationLink("Customization settings") { Installed(config: true) } }
+      if !config {
+        Button("SpringBoard tweaks") { springboard = true }
+        NavigationLink("Customization settings") { Installed(config: true) }
+      }
       ForEach(list, id: \.key) { e in
         NavigationLink {
           Detail(e: e)
@@ -25,6 +29,7 @@ struct Installed: View {
           description: Text("Find one in Featured and review the queue."))
       }
     }.navigationTitle(config ? "Customizations" : "Installed")
+      .fullScreenCover(isPresented: $springboard) { SpringBoardSheet() }
   }
 }
 struct Detail: View {
@@ -193,6 +198,7 @@ struct Settings: View {
   @AppStorage("showAll") var showAll = false
   @AppStorage("auto") var auto = false
   @AppStorage("history") var history = ""
+  @State var springboard = false
   var body: some View {
     NavigationStack {
       Form {
@@ -208,6 +214,7 @@ struct Settings: View {
         if s.ready {
           Section("Customizations") {
             NavigationLink("Package settings") { Installed(config: true) }
+            Button("SpringBoard tweaks") { springboard = true }
             LabeledContent(
               "Enabled app presets", value: String(s.db.installed.values.filter(\.enabled).count))
             Text("Always ask before restoring after an environment change.").font(.footnote)
@@ -228,7 +235,7 @@ struct Settings: View {
           LabeledContent("iOS", value: UIDevice.current.systemVersion)
           LabeledContent("Environment", value: s.ready ? "Manager ready" : "Setup required")
           Text(s.icons.diagnostic)
-          Text("SpringBoard tweaks are unavailable.")
+          Text("SpringBoard tweaks: Log, Tweaks, Apps and Sources.")
           Text(
             "In Shortcuts, add Open ATHOS Tab and choose a tab. On supported iPhones assign that shortcut in Settings → Action Button. ATHOS cannot remap hardware presses."
           )
@@ -244,6 +251,7 @@ struct Settings: View {
             destination: URL(string: "https://github.com/FireMonster445/ATHOS/issues")!)
         }
       }.navigationTitle("Settings").toolbar { Button("Done") { dismiss() } }
+        .fullScreenCover(isPresented: $springboard) { SpringBoardSheet() }
     }
   }
 }

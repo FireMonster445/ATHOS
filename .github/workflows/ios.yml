@@ -28,7 +28,7 @@ jobs:
           swift test 2>&1 | tee logs/unit.txt
       - name: Compile and archive unsigned application
         run: |
-          xcodebuild -project ATHOS.xcodeproj -scheme ATHOS -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ATHOS.xcarchive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build archive 2>&1 | tee logs/archive.txt
+          xcodebuild -project ATHOS.xcodeproj -scheme ATHOS -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ATHOS.xcarchive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" ARCHS=arm64e ONLY_ACTIVE_ARCH=NO build archive 2>&1 | tee logs/archive.txt
           mkdir Payload
           ditto "$RUNNER_TEMP/ATHOS.xcarchive/Products/Applications/ATHOS.app" Payload/ATHOS.app
           test -x Payload/ATHOS.app/ATHOS
@@ -36,12 +36,15 @@ jobs:
             plutil -extract "CFBundleIcons.CFBundleAlternateIcons.$icon" xml1 -o - Payload/ATHOS.app/Info.plist
           done
           test -f Payload/ATHOS.app/System.json
+          test -f Payload/ATHOS.app/default_source.json
+          test -f Payload/ATHOS.app/CylinderScripts.json
+          test -f Payload/ATHOS.app/respring.html
           ditto -c -k --keepParent Payload dist/ATHOS-unsigned.ipa
           unzip -tq dist/ATHOS-unsigned.ipa
           cp CHANGELOG.md dist/notes.md
           cd dist
           shasum -a 256 ATHOS-unsigned.ipa > SHA256SUMS
-          printf '\nBuild %s.%s passed · Commit %s\n\niPhone · deployment target iOS 26+. Physical devices and iOS 27.0.1 unverified. Experimental ATHOS Home Screen icons and Shortcuts. No SpringBoard tweaks. Unsigned, requires valid Apple signing and provisioning before installation.\n' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" >> notes.md
+          printf '\nBuild %s.%s passed · Commit %s\n\niPhone · deployment target iOS 26+. Physical devices and iOS 27.0.1 unverified. Experimental ATHOS Home Screen icons and Shortcuts. Bundles the JINSB SpringBoard injection engine and its tweaks (iOS 27.0–27.2.1). Unsigned, requires valid Apple signing and provisioning before installation.\n' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" >> notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: distribution

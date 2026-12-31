@@ -1,8 +1,24 @@
 import SwiftUI
+import UIKit
 
 @main struct AthosApp: App {
   @StateObject private var store = Store()
   @AppStorage("appearance") var appearance = 0
+  let termination: DispatchSourceSignal
+  init() {
+    // Hooks point at this app: remove them before the process ends, or SpringBoard faults on the next hooked call.
+    signal(SIGTERM, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global())
+    source.setEventHandler {
+      athos_remove_hooks()
+      exit(0)
+    }
+    source.resume()
+    termination = source
+    NotificationCenter.default.addObserver(
+      forName: UIApplication.willTerminateNotification, object: nil, queue: .main
+    ) { _ in athos_remove_hooks() }
+  }
   var body: some Scene {
     WindowGroup {
       Root().environmentObject(store)
@@ -169,9 +185,8 @@ struct Activation: View {
             .glassEffectID("console", in: glass)
             .matchedGeometryEffect(id: "surface", in: glass).scaleEffect(pressed ? 0.94 : 1)
           }
-          Text("Checks packages and iOS capabilities.\nNo SpringBoard injection.").font(
-            .footnote
-          ).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          Text("Checks packages and iOS capabilities.\nSpringBoard tweaks: Installed → SpringBoard tweaks.")
+            .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }.padding(24)
       }.toolbar { Button("Settings", systemImage: "gearshape") { settings = true } }
     }.sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, v in v && haptic }

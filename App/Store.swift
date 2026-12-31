@@ -55,6 +55,7 @@ import UIKit
         throw Problem("Requires iOS 26 or later")
       }
       await stage("Preparing local storage…")
+      athos_engine_prepare()
       try FileManager.default.createDirectory(
         at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
       var next = try Library.load(file)

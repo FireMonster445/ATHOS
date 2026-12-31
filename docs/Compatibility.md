@@ -1,5 +1,7 @@
 # Port review
 
+> 0.3.0 update: ATHOS now bundles the JINSB engine (terminus, runtime, AppEngine, host hooks and the precompiled tweaks) and the same tweaks as 34306/jinsb at 7da18b5. The table below records the original source review and why the earlier sandbox-only ATHOS could not port them; the rows marked "unavailable" are now available through Installed → SpringBoard tweaks. Notification and SpringBoard behaviour still needs physical-device verification on iOS 27.0–27.2.1. The engine carries its own licences (terminus GPL-3.0, ios-cylinder AGPL-3.0, scripts and Lua MIT, tweak sources as noted) and its licence texts are under `App/Jinsb`.
+
 [34306/jinsb at 7da18b5](https://github.com/34306/jinsb/tree/7da18b57674285bae8eab8b77dc8bf51237888ea). Source inventory and targeted review, not a line-by-line audit or a device test. Upstream claims iOS 27.0–27.2.1 with particular betas and arm64e signing. None of that establishes ATHOS compatibility.
 
 Every row is **incompatible with public sandbox APIs**, untested on hardware including iPhone 17 / 27.0.1. Device scope follows upstream where specified, otherwise unspecified. U means permission for reuse unconfirmed. No code, scripts, artwork or packages imported. SB means SpringBoard. Each row describes the required host and why porting would need a public system extension point. App-local substitutes would change scope.

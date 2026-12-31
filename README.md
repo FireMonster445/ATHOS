@@ -1,8 +1,8 @@
 # ATHOS
 
-An experimental iPhone package manager for supported iOS integrations and app-only appearance presets. SwiftUI, iOS 26 deployment target, MIT. **Pre-alpha.** See [progress](PROGRESS.md) before relying on a build.
+Preview of the JINSB tweak set in ATHOS: **0.3.0** bundles the JINSB engine that injects tweaks into SpringBoard at run time (the same kernel read/write bootstrap, call pumps, runtime and tweaks as [34306/jinsb](https://github.com/34306/jinsb) at 7da18b5). See [progress](PROGRESS.md) before relying on a build.
 
-Inject prepares local storage and checks the bundled catalog and installed packages. Monogram changes the ATHOS Home Screen icon through UIKit. Reading Room, Air and Contour only affect the manager. The app has no facility to load executable tweaks or change other apps. See [the JINSB review](docs/Compatibility.md).
+ATHOS keeps its own package manager and app presets. Inject prepares local storage and checks the bundled catalog and installed packages. Open Installed → SpringBoard tweaks to reach the JINSB Log (Inject, Respring), Tweaks (the same compiled tweaks and settings as JINSB), Apps and Sources screens. SpringBoard injection targets iOS 27.0–27.2.1 and must be installed with a signing tool that keeps arm64e. Bundled engine licences: terminus GPL-3.0, ios-cylinder AGPL-3.0, Cylinder scripts MIT, Lua MIT, and the tweak sources as listed in [the JINSB review](docs/Compatibility.md); their licence texts are under `App/Jinsb`.
 
 ## Test on your iPhone
 

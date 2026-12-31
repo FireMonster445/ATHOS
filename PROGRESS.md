@@ -6,6 +6,7 @@ Pre-alpha. Published to FireMonster445/ATHOS. See GitHub Actions for current bui
 
 - Native activation, diagnostic export, five navigation stacks, search, source pinning and filtering, preset details, confirmed batch changes, centralized settings and restoration selection.
 - Monogram (UIKit), Open ATHOS Tab (App Intents), three app-only presets and a separate Paper example. All 19 JINSB entries restricted to reference metadata. See the compatibility matrix for licensing and host requirements.
+- 0.3.0: JINSB SpringBoard injection engine and tweaks bundled under App/Jinsb, presented from Installed → SpringBoard tweaks (Log, Tweaks, Apps, Sources).
 - Xcode project, simulator smoke test and automated unsigned prerelease workflow.
 
 ## Evidence
