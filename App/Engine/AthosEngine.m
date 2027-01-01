@@ -102,8 +102,10 @@ void athos_engine_inject(void (^done)(BOOL ok)) {
     char model[32] = {0}, build[32] = {0}; size_t n = sizeof model - 1;
     sysctlbyname("hw.machine", model, &n, NULL, 0); n = sizeof build - 1;
     sysctlbyname("kern.osversion", build, &n, NULL, 0);
+    NSString *machine = [NSString stringWithUTF8String:model] ?: @"?";
+    NSString *osbuild = [NSString stringWithUTF8String:build] ?: @"?";
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{ @autoreleasepool {
-        rl_log(@"[INFO] %s, iOS %@ (%s)", model, system, build);
+        rl_log(@"[INFO] %@, iOS %@ (%@)", machine, system, osbuild);
         kernel_run(athos_inject_hook);
         BOOL ok = g_inj_ready && rl_start() == 0;
         if (ok) {
