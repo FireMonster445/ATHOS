@@ -27,6 +27,43 @@ let features = [
 
 struct Library: View {
     let schema: Schema
+    private enum Page { case tweaks, sources, settings, store }
+    @State private var page: Page = .tweaks
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        TabView(selection: $page) {
+            Tab("Tweaks", systemImage: "slider.horizontal.3", value: Page.tweaks) {
+                Tweaks(schema: schema).environment(\.horizontalSizeClass, sizeClass)
+            }
+            Tab("Sources", systemImage: "square.stack.3d.up", value: Page.sources) {
+                NavigationStack {
+                    List {
+                        Section("Built-in catalog") {
+                            LabeledContent("JINSB", value: "\(schema.count) tweaks")
+                            Link("JINSB by 34306", destination: URL(string: "https://github.com/34306/jinsb")!)
+                        }
+                    }.navigationTitle("Sources")
+                }.environment(\.horizontalSizeClass, sizeClass)
+            }
+            Tab("Settings", systemImage: "gearshape", value: Page.settings) {
+                AppSettings().environment(\.horizontalSizeClass, sizeClass)
+            }
+            Tab("Store", systemImage: "bag", value: Page.store) {
+                NavigationStack {
+                    ContentUnavailableView("No items available", systemImage: "bag",
+                        description: Text("Browse the built-in collection in Tweaks."))
+                        .navigationTitle("Store")
+                }.environment(\.horizontalSizeClass, sizeClass)
+            }
+        }
+        // Keep the bar at the bottom on iPad while preserving each page's layout.
+        .environment(\.horizontalSizeClass, .compact)
+        .sensoryFeedback(.selection, trigger: page)
+    }
+}
+
+private struct AppSettings: View {
     @State private var icons = IconBackend()
     @State private var busy = false
     @State private var message = ""
@@ -56,9 +93,24 @@ struct Library: View {
                     } label: {
                         LabeledContent("ATHOS icon", value: icons.available ? icons.current ?? "Default" : "Unavailable")
                     }.disabled(!icons.available)
-                } footer: {
-                    Text("JINSB settings below are stored locally. ATHOS cannot activate system changes.")
                 }
+                Section("About") {
+                    LabeledContent("ATHOS", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
+                    Link("Release notes", destination: URL(string: "https://github.com/FireMonster445/ATHOS/releases")!)
+                }
+            }.navigationTitle("Settings")
+        }
+    }
+}
+
+private struct Tweaks: View {
+    let schema: Schema
+    var body: some View {
+        NavigationStack {
+            List {
+                Text("Preferences are saved locally. System activation is unavailable.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .listRowBackground(Color.clear)
                 ForEach(["Home Screen", "Status bar", "Appearance", "Input"], id: \.self) { category in
                     Section(category) {
                         ForEach(features.filter { $0.category == category }) { feature in
@@ -80,8 +132,7 @@ struct Library: View {
                         }
                     }
                 }
-                Link("JINSB by 34306", destination: URL(string: "https://github.com/34306/jinsb")!)
-            }.navigationTitle("ATHOS")
+            }.navigationTitle("Tweaks")
         }
     }
 }
