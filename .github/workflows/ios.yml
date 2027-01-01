@@ -16,6 +16,10 @@ jobs:
           test -x Payload/ATHOS.app/ATHOS
           plutil -lint Payload/ATHOS.app/Info.plist
           python3 -m json.tool Payload/ATHOS.app/Settings.json >/dev/null
+          test -f Payload/ATHOS.app/stay.json
+          test -f Payload/ATHOS.app/default_source.json
+          test -f Payload/ATHOS.app/CylinderScripts.json
+          xcrun lipo -archs Payload/ATHOS.app/ATHOS | grep -q arm64e
           zip -qr ATHOS.ipa Payload/ATHOS.app
       - uses: actions/upload-artifact@v4
         with:
@@ -33,4 +37,4 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "preview-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ATHOS.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ATHOS · ${GITHUB_SHA:0:7}" --notes "Unsigned IPA for iOS 26+. Local settings and ATHOS icons only. No system injection."
+          gh release create "preview-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ATHOS.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ATHOS · ${GITHUB_SHA:0:7}" --notes "Unsigned arm64e IPA. Injects the bundled JINSB tweaks into SpringBoard on iOS 27 (install with a signing tool that keeps arm64e)."

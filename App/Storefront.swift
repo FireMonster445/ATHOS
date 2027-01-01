@@ -71,7 +71,7 @@ struct Storefront: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("JINSB", systemImage: "square.stack.3d.up")
                                 .font(.caption.bold()).tracking(2)
-                            Text("Get adds settings to Tweaks. System activation is unavailable.")
+                            Text("Get adds a tweak's settings to Tweaks. Tap Inject to install the tweaks in SpringBoard.")
                                 .font(.subheadline)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

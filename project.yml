@@ -4,7 +4,11 @@ targets:
     platform: iOS
     type: application
     deploymentTarget: "26.0"
-    sources: [App]
+    sources:
+      - path: App
+        excludes:
+          - "Engine/jinsb/AppInject.m"
+          - "Engine/jinsb/Tweaks/selftest/selftest_Tweak.s"
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: org.athos.ATHOS
       SWIFT_VERSION: "5.0"
@@ -13,7 +17,41 @@ targets:
       INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
       INFOPLIST_KEY_UIFileSharingEnabled: YES
       INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
-      MARKETING_VERSION: 0.1.0
-      CURRENT_PROJECT_VERSION: 1
+      MARKETING_VERSION: 0.2.0
+      CURRENT_PROJECT_VERSION: 2
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: Chalk Orbit
+      # The injection engine lives in SpringBoard's arm64e world (pointer signatures, thread states).
+      ARCHS[sdk=iphoneos*]: arm64e
+      ONLY_ACTIVE_ARCH: NO
+      SWIFT_OBJC_BRIDGING_HEADER: App/Engine/ATHOS-Bridging-Header.h
+      CLANG_ENABLE_MODULES: YES
+      CLANG_ENABLE_OBJC_ARC: YES
+      CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+      GCC_C_LANGUAGE_STANDARD: gnu17
+      HEADER_SEARCH_PATHS:
+        - "$(SRCROOT)/App/Engine/jinsb"
+        - "$(SRCROOT)/App/Engine/jinsb/Cylinder"
+        - "$(SRCROOT)/App/Engine/jinsb/Cylinder/cylinder_lua"
+        - "$(SRCROOT)/App/Engine/jinsb/terminus/krw"
+        - "$(SRCROOT)/App/Engine/jinsb/terminus/kaslr"
+        - "$(SRCROOT)/App/Engine/jinsb/terminus/kpf"
+        - "$(SRCROOT)/App/Engine/jinsb/terminus/third_party/libgrabkernel2/include"
+        - "$(SRCROOT)/App/Engine/jinsb/terminus/third_party/partial/include"
+      OTHER_LDFLAGS:
+        - "$(inherited)"
+        - "-lc++"
+        - "-lcompression"
+        - "-lz"
+        - "-Wl,-sectcreate,__HWX,__read,$(SRCROOT)/App/Engine/jinsb/terminus/resources/read_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__read_h12,$(SRCROOT)/App/Engine/jinsb/terminus/resources/read_h12_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__read_h13,$(SRCROOT)/App/Engine/jinsb/terminus/resources/read_h13_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__read_s6,$(SRCROOT)/App/Engine/jinsb/terminus/resources/read_s6_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__read_s9,$(SRCROOT)/App/Engine/jinsb/terminus/resources/read_s9_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__write_exact6,$(SRCROOT)/App/Engine/jinsb/terminus/resources/write_exact6_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__write_max,$(SRCROOT)/App/Engine/jinsb/terminus/resources/write_max_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__zero,$(SRCROOT)/App/Engine/jinsb/terminus/resources/zero_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__zero_h12,$(SRCROOT)/App/Engine/jinsb/terminus/resources/zero_h12_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__zero_h18,$(SRCROOT)/App/Engine/jinsb/terminus/resources/zero_h18_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__zero_s6,$(SRCROOT)/App/Engine/jinsb/terminus/resources/zero_s6_template.hwx"
+        - "-Wl,-sectcreate,__HWX,__zero_s9,$(SRCROOT)/App/Engine/jinsb/terminus/resources/zero_s9_template.hwx"

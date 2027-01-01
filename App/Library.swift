@@ -16,6 +16,7 @@ let features = [
     Feature("Home Screen", "Cylinder", "cube", "Page transitions"),
     Feature("Home Screen", "Dock5", "dock.rectangle", "Five dock icons on iPhone Duo"),
     Feature("Home Screen", "DuoMirror", "hand.tap", "Left-handed layout on iPhone Duo"),
+    Feature("Windows", "MilkyWay", "macwindow.on.rectangle", "Apps in floating windows"),
     Feature("Status bar", "2nd", "clock", "Date and time typography"),
     Feature("Status bar", "NetHUD", "arrow.up.arrow.down", "Live network speed"),
     Feature("Appearance", "Themes", "square.stack", "Home Screen icon sets"),
@@ -24,6 +25,12 @@ let features = [
     Feature("Input", "ClipLog", "clipboard", "Clipboard history"),
     Feature("Input", "RealActionButton", "button.programmable", "Single and double press actions")
 ]
+
+// A compiled tweak that has no stored switch yet is on when JINSB has it on by default.
+func tweakIsOn(_ name: String) -> Bool {
+    if let stored = UserDefaults.standard.object(forKey: "tweak." + name) as? Bool { return stored }
+    return ["2nd", "NetHUD", "MilkyWay"].contains(name)
+}
 
 struct Library: View {
     let schema: Schema
@@ -75,9 +82,16 @@ private struct AppSettings: View {
     @State private var icons = IconBackend()
     @State private var busy = false
     @State private var message = ""
+    @AppStorage("scriptsResident") private var resident = true
     var body: some View {
         NavigationStack {
             List {
+                Section("Injection") {
+                    LabeledContent("Engine", value: athos_engine_ready() ? "Running in SpringBoard" : "Not injected")
+                    Toggle("Scripts stay without ATHOS", isOn: $resident)
+                    Text("Compiled tweaks run from ATHOS and stop when it is closed. Script tweaks that stay in SpringBoard keep going until a respring.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Section {
                     NavigationLink {
                         Form {
@@ -104,6 +118,7 @@ private struct AppSettings: View {
                 }
                 Section("About") {
                     LabeledContent("ATHOS", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
+                    LabeledContent("Engine", value: "JINSB by 34306")
                     Link("Release notes", destination: URL(string: "https://github.com/FireMonster445/ATHOS/releases")!)
                 }
             }.navigationTitle("Settings")
@@ -126,7 +141,7 @@ private struct Tweaks: View {
                         Button("Browse Store", action: browse).buttonStyle(.glass)
                     }.listRowBackground(Color.clear)
                 } else {
-                    Text("Preferences are saved locally. System activation is unavailable.")
+                    Text(athos_engine_ready() ? "Tweaks run in SpringBoard. Changes apply at once or at the next Inject." : "Preferences are saved locally. Tap Inject on the start screen to install the tweaks.")
                         .font(.footnote).foregroundStyle(.secondary)
                         .listRowBackground(Color.clear)
                 }
@@ -144,7 +159,7 @@ private struct Tweaks: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(feature.name).font(.headline)
                                         Text(feature.summary).font(.subheadline).foregroundStyle(.secondary)
-                                        Text("System activation unavailable").font(.caption.monospaced()).foregroundStyle(.secondary)
+                                        Text(tweakIsOn(feature.name) ? "Switched on · starts with Inject" : "Switched off · turn on in its settings").font(.caption.monospaced()).foregroundStyle(.secondary)
                                     }
                                 }.padding(.vertical, 6)
                             }
@@ -167,25 +182,40 @@ struct Preferences: View {
     let fields: [Field]
     @State private var revision = 0
     @State private var confirm = false
+    @AppStorage private var enabled: Bool
     private func key(_ field: Field) -> String { "pref.\(feature.name).\(field.key)" }
+    init(feature: Feature, fields: [Field]) {
+        self.feature = feature
+        self.fields = fields
+        _enabled = AppStorage(wrappedValue: tweakIsOn(feature.name), "tweak.\(feature.name)")
+    }
 
     var body: some View {
         Form {
             Section {
                 Text(feature.summary).font(.headline)
-                Label("Unavailable · Requires system access", systemImage: "lock")
+                Label(athos_engine_ready() ? "Injected · runs in SpringBoard" : "Not injected yet · tap Inject first", systemImage: athos_engine_ready() ? "checkmark.seal" : "bolt.horizontal.circle")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
+            Section("Tweak") {
+                Toggle("On (starts with Inject)", isOn: $enabled)
+                    .onChange(of: enabled) { _, on in
+                        rl_tweak_set(feature.name, on)
+                        rl_tweak_switched(feature.name, on)
+                    }
+                Text("Compiled tweaks start when you tap Inject. Scripts that stay in SpringBoard switch at once.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             if !fields.isEmpty {
-                Section("Local preferences") {
+                Section("Preferences") {
                     ForEach(fields) { field in
                         Editor(field: field, key: key(field))
                     }
                 }.id(revision)
-                Button("Restore local defaults") { confirm = true }
+                Button("Restore defaults") { confirm = true }
                     .confirmationDialog("Reset \(feature.name) preferences?", isPresented: $confirm) {
                         Button("Reset", role: .destructive) {
-                            for field in fields { UserDefaults.standard.removeObject(forKey: key(field)) }
+                            prefs_reset(feature.name)
                             revision += 1
                         }
                     }
