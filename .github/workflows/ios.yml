@@ -12,7 +12,20 @@ jobs:
       - run: |
           brew install xcodegen
           xcodegen generate
-          xcodebuild -project ATHOS.xcodeproj -target ATHOS -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$PWD/Payload" build
+      - name: Build
+        run: |
+          set +e
+          xcodebuild -project ATHOS.xcodeproj -target ATHOS -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$PWD/Payload" build > "$PWD/build.log" 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            echo "--- errors ---"
+            grep -n -E "error:|fatal error|clang: error|ld: |Undefined symbols|framework not found|BUILD FAILED|The following build commands failed|Static_assert|static assertion" "$PWD/build.log" | tail -80
+            echo "--- last lines ---"
+            tail -40 "$PWD/build.log"
+          fi
+          exit $code
+      - name: Check bundle
+        run: |
           test -x Payload/ATHOS.app/ATHOS
           plutil -lint Payload/ATHOS.app/Info.plist
           python3 -m json.tool Payload/ATHOS.app/Settings.json >/dev/null

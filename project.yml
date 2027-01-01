@@ -8,7 +8,15 @@ targets:
       - path: App
         excludes:
           - "Engine/jinsb/AppInject.m"
+          - "Engine/jinsb/Tweaks/**/*.s"
           - "Engine/jinsb/Tweaks/selftest/selftest_Tweak.s"
+      # XcodeGen defaults .s to resources; the tweaks are assembled into the binary.
+      - path: App/Engine/jinsb/Tweaks
+        includes:
+          - "**/*.s"
+        excludes:
+          - "selftest/selftest_Tweak.s"
+        buildPhase: sources
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: org.athos.ATHOS
       SWIFT_VERSION: "5.0"
