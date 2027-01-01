@@ -1,0 +1,453 @@
+{
+  "2nd": [
+    {
+      "key": "timeFormat",
+      "title": "Time format",
+      "kind": "TX",
+      "initial": "HH:mm",
+      "options": []
+    },
+    {
+      "key": "dateFormat",
+      "title": "Date format",
+      "kind": "TX",
+      "initial": "E dd/MM/yyyy",
+      "options": []
+    },
+    {
+      "key": "timeSize",
+      "title": "Time size",
+      "kind": "SL",
+      "initial": "15",
+      "options": [
+        "8",
+        "24",
+        "0.5"
+      ]
+    },
+    {
+      "key": "dateSize",
+      "title": "Date size",
+      "kind": "SL",
+      "initial": "8",
+      "options": [
+        "5",
+        "16",
+        "0.5"
+      ]
+    },
+    {
+      "key": "timeWeight",
+      "title": "Time weight",
+      "kind": "CH",
+      "initial": "Semibold",
+      "options": [
+        "Regular",
+        "Medium",
+        "Semibold",
+        "Bold"
+      ]
+    }
+  ],
+  "NetHUD": [
+    {
+      "key": "form",
+      "title": "Layout",
+      "kind": "CH",
+      "initial": "Automatic",
+      "options": [
+        "Automatic",
+        "Beside the bell",
+        "One line at the top"
+      ]
+    },
+    {
+      "key": "fontSize",
+      "title": "Text size",
+      "kind": "SL",
+      "initial": "9",
+      "options": [
+        "6",
+        "14",
+        "0.5"
+      ]
+    },
+    {
+      "key": "topOffset",
+      "title": "Distance from the top",
+      "kind": "SL",
+      "initial": "2",
+      "options": [
+        "0",
+        "80",
+        "1"
+      ]
+    }
+  ],
+  "DuoMirror": [
+    {
+      "key": "leftHanded",
+      "title": "Dock on the left",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "moveGrid",
+      "title": "Make room in the icon grid",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "reach",
+      "title": "Reachability",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "reachStyle",
+      "title": "Reachability moves the screen",
+      "kind": "CH",
+      "initial": "Sideways (iOS 27.3)",
+      "options": [
+        "Sideways (iOS 27.3)",
+        "Down"
+      ]
+    },
+    {
+      "key": "reachEdge",
+      "title": "Width of the tap edge (pt)",
+      "kind": "SL",
+      "initial": "16",
+      "options": [
+        "8",
+        "32",
+        "2"
+      ]
+    },
+    {
+      "key": "reachAmount",
+      "title": "Lowered by (% of the screen)",
+      "kind": "SL",
+      "initial": "40",
+      "options": [
+        "20",
+        "60",
+        "5"
+      ]
+    },
+    {
+      "key": "reachTimeout",
+      "title": "Return after (s)",
+      "kind": "SL",
+      "initial": "8",
+      "options": [
+        "3",
+        "30",
+        "1"
+      ]
+    }
+  ],
+  "Atria": [
+    {
+      "key": "hideLabels",
+      "title": "Hide icon names on the home screen",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "hideLabelsFolders",
+      "title": "Hide icon names in folders",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "hideLabelsAppLibrary",
+      "title": "Hide icon names in the App Library",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "showWelcome",
+      "title": "Welcome text on the first page",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "showWeatherIcon",
+      "title": "Weather icon next to the welcome text",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    }
+  ],
+  "RealActionButton": [
+    {
+      "key": "single",
+      "title": "One press",
+      "kind": "CH",
+      "initial": "Flashlight",
+      "options": [
+        "Nothing",
+        "As when held",
+        "Flashlight",
+        "Camera",
+        "Silent mode",
+        "Screenshot",
+        "Lock",
+        "ClipLog",
+        "App",
+        "Shortcut"
+      ]
+    },
+    {
+      "key": "singleTarget",
+      "title": "App or shortcut",
+      "kind": "TX",
+      "initial": "",
+      "options": []
+    },
+    {
+      "key": "double",
+      "title": "Two presses",
+      "kind": "CH",
+      "initial": "Camera",
+      "options": [
+        "Nothing",
+        "As when held",
+        "Flashlight",
+        "Camera",
+        "Silent mode",
+        "Screenshot",
+        "Lock",
+        "ClipLog",
+        "App",
+        "Shortcut"
+      ]
+    },
+    {
+      "key": "doubleTarget",
+      "title": "App or shortcut",
+      "kind": "TX",
+      "initial": "",
+      "options": []
+    },
+    {
+      "key": "timeout",
+      "title": "Time for the second press (s)",
+      "kind": "SL",
+      "initial": "0.3",
+      "options": [
+        "0.2",
+        "1",
+        "0.05"
+      ]
+    }
+  ],
+  "ClipLog": [
+    {
+      "key": "images",
+      "title": "Keep images",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "paste",
+      "title": "Paste at once",
+      "kind": "SW",
+      "initial": "YES",
+      "options": []
+    },
+    {
+      "key": "late",
+      "title": "Save only when the list opens (if iOS asks at every copy)",
+      "kind": "SW",
+      "initial": "NO",
+      "options": []
+    },
+    {
+      "key": "allow",
+      "title": "When iOS asks to allow the paste",
+      "kind": "CH",
+      "initial": "Show the question",
+      "options": [
+        "Show the question",
+        "Always allow",
+        "Never allow"
+      ]
+    },
+    {
+      "key": "open",
+      "title": "Opens with a swipe up",
+      "kind": "CH",
+      "initial": "On the keyboard",
+      "options": [
+        "On the keyboard",
+        "At the right edge",
+        "At the left edge",
+        "Off"
+      ]
+    },
+    {
+      "key": "items",
+      "title": "Entries kept",
+      "kind": "SL",
+      "initial": "100",
+      "options": [
+        "20",
+        "300",
+        "10"
+      ]
+    }
+  ],
+  "Themes": [
+    {
+      "key": "theme",
+      "title": "Theme",
+      "kind": "row",
+      "initial": "None",
+      "options": []
+    }
+  ],
+  "Fonts": [
+    {
+      "key": "font",
+      "title": "Font",
+      "kind": "row",
+      "initial": "None",
+      "options": []
+    },
+    {
+      "key": "size",
+      "title": "Size (%)",
+      "kind": "SL",
+      "initial": "100",
+      "options": [
+        "70",
+        "130",
+        "5"
+      ]
+    }
+  ],
+  "KeyboardStyle": [
+    {
+      "key": "look",
+      "title": "Look",
+      "kind": "CH",
+      "initial": "Black",
+      "options": [
+        "Black",
+        "Picture",
+        "Colour",
+        "As in iOS"
+      ]
+    },
+    {
+      "key": "picture",
+      "title": "Picture",
+      "kind": "row",
+      "initial": "None",
+      "options": []
+    },
+    {
+      "key": "dim",
+      "title": "Darken the picture (%)",
+      "kind": "SL",
+      "initial": "40",
+      "options": [
+        "0",
+        "90",
+        "5"
+      ]
+    },
+    {
+      "key": "color",
+      "title": "Colour (RRGGBB)",
+      "kind": "TX",
+      "initial": "1B2A4A",
+      "options": []
+    }
+  ],
+  "Cylinder": [
+    {
+      "key": "effect",
+      "title": "Effect",
+      "kind": "row",
+      "initial": "Cube",
+      "options": [
+        "Alternate Spin",
+        "Ant Lines (Horizontal)",
+        "Ant Lines (Vertical)",
+        "Backwards",
+        "Beta382's personal Rubik's Cube",
+        "Blinds",
+        "Bubble",
+        "Burst",
+        "Card (horizontal)",
+        "Card (vertical)",
+        "Carousel (left)",
+        "Carousel (right)",
+        "Checkerboard scatter",
+        "Chomp",
+        "Cube",
+        "Cube (inside)",
+        "Cube (inside) (no zoom)",
+        "Cube (outside)",
+        "Cube (outside) (no zoom)",
+        "Cube overlap",
+        "Curl and Roll Away",
+        "Curl and Roll Away Alternate",
+        "Dominoes",
+        "Double Door",
+        "Explosion",
+        "Flip icons (horizontal)",
+        "Flip icons (vertical)",
+        "Focus",
+        "Foosball",
+        "Helix",
+        "Hella Far",
+        "Hinge",
+        "Hyperspace",
+        "Icon Collection",
+        "Icon Roll",
+        "Off",
+        "Page Fade",
+        "Page Squeeze",
+        "Page Twist",
+        "Page flip",
+        "Page spin",
+        "Psychospiral",
+        "Radar",
+        "Roadrunner",
+        "Rubik's Cube",
+        "Rubik's Cube (complex)",
+        "Shrink",
+        "Shrink completely",
+        "Snake",
+        "Spin",
+        "Spinners",
+        "Stairs (left down)",
+        "Stairs (right down)",
+        "Stay put (combine with others)",
+        "Stretch",
+        "Suck",
+        "Turn",
+        "Vertical Scrolling",
+        "Vortex",
+        "Wave",
+        "Wheel",
+        "Wheel Simple",
+        "Zoom and Fade",
+        "Zoom and Fade (alt)"
+      ]
+    }
+  ],
+  "Dock5": []
+}

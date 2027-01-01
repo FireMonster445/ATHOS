@@ -1,4 +1,3 @@
-import AppIntents
 import SwiftUI
 import UIKit
 
@@ -28,44 +27,7 @@ import UIKit
   }
 }
 
-struct IconSettings: View {
-  @EnvironmentObject var s: Store
-  var body: some View {
-    LabeledContent("Current icon", value: s.icons.current ?? "Default")
-    if s.icons.available {
-      ForEach(IconBackend.choices, id: \.self) { name in
-        Button("Use " + name) { Task { await s.setIcon(name) } }.disabled(
-          s.changingIcon || s.icons.current == name)
-      }
-      Button("Restore default icon") { Task { await s.setIcon(nil) } }.disabled(
-        s.changingIcon || s.icons.current == nil)
-    } else {
-      Text("Alternate icons are unavailable on this device or build.")
-    }
-    Text(
-      "iOS remembers this choice across launches. Restore the default before removing this package."
-    ).font(.footnote)
-  }
-}
-
-enum Destination: String, AppEnum {
-  case featured, sources, changes, installed, search
-  static var typeDisplayRepresentation: TypeDisplayRepresentation = "ATHOS tab"
-  static var caseDisplayRepresentations: [Destination: DisplayRepresentation] = [
-    .featured: "Featured", .sources: "Sources", .changes: "Changes", .installed: "Installed",
-    .search: "Search",
-  ]
-}
-@MainActor final class TabRouter: ObservableObject {
-  static let shared = TabRouter()
-  @Published var selected: Destination = .featured
-}
-struct OpenAthosTab: AppIntent {
-  static var title: LocalizedStringResource = "Open ATHOS Tab"
-  static var openAppWhenRun: Bool = true
-  @Parameter(title: "Tab") var tab: Destination
-  @MainActor func perform() async throws -> some IntentResult {
-    TabRouter.shared.selected = tab
-    return .result()
-  }
+struct Problem: LocalizedError {
+    let errorDescription: String?
+    init(_ message: String) { errorDescription = message }
 }

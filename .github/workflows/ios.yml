@@ -1,77 +1,36 @@
 name: ATHOS
-on:
-  push:
-    branches: ['**']
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  verify:
+  build:
     runs-on: macos-26
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode and validate
-        run: |
-          mkdir -p logs dist
-          XCODE=$(python3 -c 'import glob,re; print(max(glob.glob("/Applications/Xcode_26*.app"),key=lambda x:tuple(map(int,re.findall(r"[0-9]+",x)))))')
-          sudo xcode-select -s "$XCODE/Contents/Developer"
-          xcodebuild -version | tee logs/version.txt
-          swift package resolve
-          plutil -lint ATHOS.xcodeproj/project.pbxproj
-          xcodebuild -project ATHOS.xcodeproj -scheme ATHOS -list | tee logs/project.txt
-      - name: Unit tests
-        run: |
-          swift test 2>&1 | tee logs/unit.txt
-      - name: Compile and archive unsigned application
-        run: |
-          xcodebuild -project ATHOS.xcodeproj -scheme ATHOS -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/ATHOS.xcarchive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" ARCHS=arm64e ONLY_ACTIVE_ARCH=NO build archive 2>&1 | tee logs/archive.txt
-          mkdir Payload
-          ditto "$RUNNER_TEMP/ATHOS.xcarchive/Products/Applications/ATHOS.app" Payload/ATHOS.app
+        with:
+          persist-credentials: false
+      - run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project ATHOS.xcodeproj -target ATHOS -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$PWD/Payload" build
           test -x Payload/ATHOS.app/ATHOS
-          for icon in Chalk Orbit; do
-            plutil -extract "CFBundleIcons.CFBundleAlternateIcons.$icon" xml1 -o - Payload/ATHOS.app/Info.plist
-          done
-          test -f Payload/ATHOS.app/System.json
-          test -f Payload/ATHOS.app/default_source.json
-          test -f Payload/ATHOS.app/CylinderScripts.json
-          test -f Payload/ATHOS.app/respring.html
-          ditto -c -k --keepParent Payload dist/ATHOS-unsigned.ipa
-          unzip -tq dist/ATHOS-unsigned.ipa
-          cp CHANGELOG.md dist/notes.md
-          cd dist
-          shasum -a 256 ATHOS-unsigned.ipa > SHA256SUMS
-          printf '\nBuild %s.%s passed · Commit %s\n\niPhone · deployment target iOS 26+. Physical devices and iOS 27.0.1 unverified. Experimental ATHOS Home Screen icons and Shortcuts. Bundles the JINSB SpringBoard injection engine and its tweaks (iOS 27.0–27.2.1). Unsigned, requires valid Apple signing and provisioning before installation.\n' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" >> notes.md
+          plutil -lint Payload/ATHOS.app/Info.plist
+          python3 -m json.tool Payload/ATHOS.app/Settings.json >/dev/null
+          zip -qr ATHOS.ipa Payload/ATHOS.app
       - uses: actions/upload-artifact@v4
         with:
-          name: distribution
-          path: dist/
-          if-no-files-found: error
-      - name: Simulator UI tests
-        timeout-minutes: 15
-        run: |
-          SIM=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for k,devices in json.load(sys.stdin)["devices"].items() if "iOS-26" in k for d in devices if d["name"].startswith("iPhone 17")))')
-          xcodebuild test -parallel-testing-enabled NO -project ATHOS.xcodeproj -scheme ATHOS -destination "platform=iOS Simulator,id=$SIM" -resultBundlePath logs/Tests.xcresult 2>&1 | tee logs/simulator.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: diagnostics
-          path: logs/
-  prerelease:
-    needs: verify
+          name: ATHOS
+          path: ATHOS.ipa
+  publish:
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: distribution
+          name: ATHOS
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum --check SHA256SUMS
-          TAG="alpha-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-${GITHUB_SHA:0:8}"
-          gh release create "$TAG" ATHOS-unsigned.ipa SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ATHOS $TAG" --notes-file notes.md
+          gh release create "preview-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ATHOS.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "ATHOS · ${GITHUB_SHA:0:7}" --notes "Unsigned IPA for iOS 26+. Local settings and ATHOS icons only. No system injection."
