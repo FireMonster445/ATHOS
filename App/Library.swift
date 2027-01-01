@@ -27,6 +27,14 @@ let features = [
 
 struct Library: View {
     let schema: Schema
+    @AppStorage("catalog.jinsb.enabled") private var enabled = true
+    @State private var installed: Schema
+
+    init(schema: Schema) {
+        self.schema = schema
+        _installed = State(initialValue: LocalLibrary.load(schema))
+    }
+
     private enum Page { case tweaks, sources, settings, store }
     @State private var page: Page = .tweaks
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -34,15 +42,17 @@ struct Library: View {
     var body: some View {
         TabView(selection: $page) {
             Tab("Tweaks", systemImage: "slider.horizontal.3", value: Page.tweaks) {
-                Tweaks(schema: schema).environment(\.horizontalSizeClass, sizeClass)
+                Tweaks(schema: $installed) { page = .store }.environment(\.horizontalSizeClass, sizeClass)
             }
             Tab("Sources", systemImage: "square.stack.3d.up", value: Page.sources) {
                 NavigationStack {
                     List {
                         Section("Built-in catalog") {
-                            LabeledContent("JINSB", value: "\(schema.count) tweaks")
+                            Toggle("JINSB · \(schema.count) tweaks", isOn: $enabled)
                             Link("JINSB by 34306", destination: URL(string: "https://github.com/34306/jinsb")!)
                         }
+                        Text("Enabled sources appear in Store. Turning off a source keeps your saved settings in Tweaks.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }.navigationTitle("Sources")
                 }.environment(\.horizontalSizeClass, sizeClass)
             }
@@ -50,10 +60,8 @@ struct Library: View {
                 AppSettings().environment(\.horizontalSizeClass, sizeClass)
             }
             Tab("Store", systemImage: "bag", value: Page.store) {
-                NavigationStack {
-                    ContentUnavailableView("No items available", systemImage: "bag",
-                        description: Text("Browse the built-in collection in Tweaks."))
-                        .navigationTitle("Store")
+                Storefront(catalog: enabled ? schema : [:], installed: $installed) {
+                    page = .sources
                 }.environment(\.horizontalSizeClass, sizeClass)
             }
         }
@@ -104,16 +112,27 @@ private struct AppSettings: View {
 }
 
 private struct Tweaks: View {
-    let schema: Schema
+    @Binding var schema: Schema
+    let browse: () -> Void
     var body: some View {
         NavigationStack {
             List {
-                Text("Preferences are saved locally. System activation is unavailable.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .listRowBackground(Color.clear)
-                ForEach(["Home Screen", "Status bar", "Appearance", "Input"], id: \.self) { category in
+                if schema.isEmpty {
+                    ContentUnavailableView {
+                        Label("No saved tweaks", systemImage: "slider.horizontal.3")
+                    } description: {
+                        Text("Get settings from Store to customize them here.")
+                    } actions: {
+                        Button("Browse Store", action: browse).buttonStyle(.glass)
+                    }.listRowBackground(Color.clear)
+                } else {
+                    Text("Preferences are saved locally. System activation is unavailable.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
+                }
+                ForEach(categories(in: schema), id: \.self) { category in
                     Section(category) {
-                        ForEach(features.filter { $0.category == category }) { feature in
+                        ForEach(features.filter { $0.category == category && schema[$0.name] != nil }) { feature in
                             NavigationLink {
                                 Preferences(feature: feature, fields: schema[feature.name] ?? [])
                             } label: {
@@ -125,9 +144,15 @@ private struct Tweaks: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(feature.name).font(.headline)
                                         Text(feature.summary).font(.subheadline).foregroundStyle(.secondary)
-                                        Text("Unavailable").font(.caption.monospaced()).foregroundStyle(.secondary)
+                                        Text("System activation unavailable").font(.caption.monospaced()).foregroundStyle(.secondary)
                                     }
                                 }.padding(.vertical, 6)
+                            }
+                            .swipeActions {
+                                Button("Remove", role: .destructive) {
+                                    LocalLibrary.remove(feature.name)
+                                    schema.removeValue(forKey: feature.name)
+                                }
                             }
                         }
                     }

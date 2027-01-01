@@ -8,7 +8,7 @@ struct Athos: App {
     }
 }
 
-struct Field: Decodable, Identifiable {
+struct Field: Codable, Identifiable {
     let key, title, kind, initial: String
     let options: [String]
     var id: String { key }

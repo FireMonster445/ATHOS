@@ -13,3 +13,7 @@ Upstream identifies GPLv3 for terminus, AGPLv3 for ios-cylinder and separate lic
 ## Build
 
 Run `brew install xcodegen` and `xcodegen generate`, then open ATHOS.xcodeproj in Xcode 26 or newer. Select your development team for device testing. Actions builds an unsigned IPA on each push and publishes it as a prerelease. Device signing is required.
+
+## Store
+
+Sources controls visibility of the bundled JINSB catalog. Search Store by name, category or description. Get saves a local settings definition and Open edits its values. Previously edited groups appear automatically in Tweaks. Swipe to remove a group while retaining its values for later. Dock5 has no local options. Get does not install executable tweaks or change iOS.
