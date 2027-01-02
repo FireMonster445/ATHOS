@@ -23,9 +23,9 @@ final class AthosLifecycle: NSObject, UIApplicationDelegate {
 
 @main
 struct Athos: App {
-    @UIApplicationDelegateAdaptor(AthosLifecycle.self) private var lifecycle
+    // Demo build: the design study is the start screen and the engine is left disconnected.
     var body: some Scene {
-        WindowGroup { Launch().tint(.primary) }
+        WindowGroup { LaunchStudy().tint(.primary) }
     }
 }
 
